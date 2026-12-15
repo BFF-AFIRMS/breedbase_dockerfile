@@ -5,6 +5,7 @@ use warnings;
 
 use Mail::Sendmail;
 use Email::Send::SMTP::Gmail;
+use Encode ();
 use Data::Dumper;
 
 use CXGN::Apache::Request;
@@ -56,7 +57,18 @@ sub send_email {
     $mailto  ||= 'sgn-bugs@sgn.cornell.edu';
 
     $body .= $request_info;
-    print STDERR "$subject\n\n$body";
+
+    # Encode any decoded/wide-character body (e.g. non-ASCII web form input)
+    # to UTF-8 bytes so it can't crash the send with "Wide character in print".
+    # A body that is already bytes is left alone.
+    # The subject stays text: the SMTP sender MIME-encodes it itself, and the
+    # sendmail path encodes it below. Encoding it to bytes here made the SMTP
+    # sender encode it twice, so non-ASCII subjects arrived garbled.
+    $subject = Encode::decode( 'UTF-8', $subject, Encode::FB_DEFAULT ) if !utf8::is_utf8($subject);
+    $body    = Encode::encode( 'UTF-8', $body,    Encode::FB_DEFAULT ) if utf8::is_utf8($body);
+    $subject =~ tr/\r\n//d;    # keep a bad value from breaking the headers
+
+    print STDERR Encode::encode( 'UTF-8', $subject ) . "\n\n$body";
 
     if ( $vhost_conf->get_conf('disable_emails') ) {
         print STDERR "CXGN::Contact: Email disabled in config; no email sent from $mailfrom to $mailto.\n";
@@ -107,7 +119,7 @@ sub send_email {
         my %mail = (
             To      => $mailto,
             From    => $mailfrom,
-            Subject => $subject,
+            Subject => Encode::encode( 'MIME-Header', $subject ),
             Body    => $body,
         );
 
@@ -123,7 +135,7 @@ sub send_email {
 
         print STDERR "MAIL = " . Dumper( \%mail );
 
-        print STDERR "CXGN::Contact: UNABLE TO SEND EMAIL NOTIFICATION\n";
+        print STDERR "Sending email is disabled at lib/CXGN/Contact.pm:139\n";
         # if ( sendmail(%mail) ) {
         #     print STDERR "CXGN::Contact: Email notification sent from $mailfrom to $mailto.\n";
         # }
@@ -138,23 +150,27 @@ sub send_email {
 sub _send_email_with_optional_attachment {
     my ( $mail, $from, $to, $subject, $body, $attachment ) = @_;
 
-    if ( $attachment && -e $attachment ) {
-        $mail->send(
-            -from        => $from,
-            -to          => $to,
-            -subject     => $subject,
-            -body        => $body,
-            -attachments => $attachment,
-        );
-    }
-    else {
-        $mail->send(
-            -from    => $from,
-            -to      => $to,
-            -subject => $subject,
-            -body    => $body,
-        );
-    }
+    my $ok = eval {
+        if ( $attachment && -e $attachment ) {
+            $mail->send(
+                -from        => $from,
+                -to          => $to,
+                -subject     => $subject,
+                -body        => $body,
+                -attachments => $attachment,
+            );
+        }
+        else {
+            $mail->send(
+                -from    => $from,
+                -to      => $to,
+                -subject => $subject,
+                -body    => $body,
+            );
+        }
+        1;
+    };
+    print STDERR "CXGN::Contact: error sending email: $@\n" if !$ok;
 
     return;
 }

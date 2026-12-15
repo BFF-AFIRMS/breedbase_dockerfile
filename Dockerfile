@@ -92,7 +92,7 @@ COPY docker/breedbase/tools/quicktree /usr/local/bin/
 COPY docker/breedbase/tools/sreformat /usr/local/bin/
 
 # System patches for postgres >= 17 and running as non-root user
-COPY --chown=production:production docker/breedbase/patches /etc/breedbase/patches/
+COPY --chown=production:production docker/breedbase/sgn-patches /etc/breedbase/sgn-patches/
 COPY docker/breedbase/interactive.t /usr/local/bin/interactive.t
 
 # Link sgn server to starmachine
