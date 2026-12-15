@@ -2,7 +2,7 @@ services:
 
   db:
     hostname: db
-    image: postgres:18.1
+    image: bffafirms/postgres:18.1
     restart: unless-stopped
     # Restrict security privileges
     security_opt:
