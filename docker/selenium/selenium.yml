@@ -3,13 +3,15 @@ services:
   # Browser automation
   selenium:
     hostname: selenium
-    image: selenium/standalone-firefox:156.0
+    image: selenium/standalone-firefox:3.141.59
     shm_size: '2gb'
     # Restrict security privileges
     security_opt:
       - "no-new-privileges=true"
     cap_drop:
       - ALL
+    depends_on:
+      - novnc
     healthcheck:
       test: "curl --silent --head http://localhost:4444 || exit 1"
     volumes:
@@ -27,8 +29,7 @@ services:
           create_host_path: false
 
     environment:
-      SE_VNC_NO_PASSWORD: 1
+      DISPLAY: novnc:0.0
     ports:
        - 5900:5900
        - 4444:4444
-       - 7900:7900

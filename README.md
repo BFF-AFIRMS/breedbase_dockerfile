@@ -103,7 +103,7 @@ There are four different options for deployment:
     breedbase       breedbase/breedbase:latest   "/entrypoint.sh"   breedbase   2 minutes ago   Up 2 minutes (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
     ```
 
-1. **Access the breedbase application at: <http://localhost:8080>**
+1. **Access the breedbase application at: <https://localhost> \*
 
     Login with the following credentials.
 
@@ -111,13 +111,11 @@ There are four different options for deployment:
     | -------- | -------- | --------- |
     | admin    | password | curator   |
 
+    \* Can also be accessed over http at: <http://localhost:8080>
+
 ### Production
 
-After quick-start, deploying for production is the most straightforward. Production mode provides 3 features:
-
-- Randomly generated passwords for default db and web accounts.
-- Secures web application with HTTPS.
-- Serves static files and js with Caddy for better browsing performance.
+After quick-start, deploying for production is the most straightforward. Production mode provides randomly generated passwords for default db and web accounts.
 
 > Note: If you have already started the quickstart deployment, you will need to first run these steps:
 
@@ -203,20 +201,6 @@ mv data data_production
 
         ```bash
         docker compose -f compose.development.yml exec breedbase bash -c 'cd js && npm run build'
-        ```
-
-    - Changes to the react app (`react`) can either be manually recompiled:
-
-        ```bash
-        docker compose -f compose.development.yml exec breedbase bash -c 'cd react && npm run build'
-        ```
-
-        Or run with live changes locally with a local nodejs install:
-
-        ```bash
-        cd react
-        npm install
-        npm run dev
         ```
 
 ### Testing
@@ -306,7 +290,8 @@ Tests can be run in `interactive` mode, where the same database and web server a
 
 6. **Run tests in the container.**
 
-    > For selenium (browser) tests, open the visualizer at: <http://localhost:8081/vnc.html>
+    > For selenium (browser) tests, open the visualizer at: <http://localhost:8081/vnc.html>.    
+    > You can then access the application within the selenium browser at: <http://test_breedbase:3010>
 
     ```bash
     # Single
