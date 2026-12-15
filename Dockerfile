@@ -128,9 +128,9 @@ RUN curl -L https://cpanmin.us | perl - --sudo App::cpanminus \
 # Takes a long time (~10 minutes), only uncomment the following RUN command
 # when building fully from scratch (ex. operating system upgrade)
 # Otherwise, pre-compiled ones are pulled from the github repo:
-#   https://github.com/BFF-AFIRMS/perl-local-lib
+#   https://github.com/solgenomics/perl-local-lib
 # To extract libs after building:
-#   docker run --rm -it -v $(pwd)/cxgn:/data/extract --entrypoint bash bffafirms/breedbase:<TAG> -c 'cp -r /home/production/cxgn/local-lib /data/extract'
+#   docker run --rm -it -v $(pwd)/cxgn:/data/extract --entrypoint bash breedbase/breedbase:<TAG> -c 'cp -r /home/production/cxgn/local-lib /data/extract'
 
 # RUN for build_file in $(ls /home/production/cxgn/*/Build.PL); do \
 #     cd $(dirname $build_file); \
@@ -152,9 +152,9 @@ RUN echo "R_LIBS_USER=$R_LIBS_USER" >> /etc/R/Renviron
 # Takes a long time (many hours), only uncomment the following RUN command
 # when building fully from scratch (ex. operating system upgrade)
 # Otherwise, pre-compiled ones are pulled from the github repo:
-#   https://github.com/BFF-AFIRMS/R_libs
+#   https://github.com/solgenomics/R_libs
 # To extract libs after building:
-#   docker run --rm -it -v $(pwd)/cxgn:/data/extract --entrypoint bash bffafirms/breedbase:<TAG> -c 'cp -r /home/production/cxgn/R_libs /data/extract'
+#   docker run --rm -it -v $(pwd)/cxgn:/data/extract --entrypoint bash breedbase/breedbase:<TAG> -c 'cp -r /home/production/cxgn/R_libs /data/extract'
 
 # # At the end, shrink R_libs from 2.2 GB -> 0.84 GB
 # # by stripping unneeded symbols: https://dirk.eddelbuettel.com/blog/2017/08/20/#010_stripping_shared_libraries
@@ -175,16 +175,16 @@ ENV VERSION=${BUILD_VERSION}
 ENV BUILD_DATE=${CREATED}
 ENV PGPASSFILE=/home/production/.pgpass
 
-LABEL maintainer="bffafirm@ualberta.ca"
+LABEL maintainer="lam87@cornell.edu"
 LABEL org.opencontainers.image.created=$CREATED
-LABEL org.opencontainers.image.url="https://sites.google.com/ualberta.ca/bff-afirms"
-LABEL org.opencontainers.image.source="https://github.com/bff-afirms/breedbase_dockerfile"
+LABEL org.opencontainers.image.url="https://breedbase.org/"
+LABEL org.opencontainers.image.source="https://github.com/solgenomics/breedbase_dockerfile"
 LABEL org.opencontainers.image.version=$BUILD_VERSION
 LABEL org.opencontainers.image.revision=$REVISION
-LABEL org.opencontainers.image.vendor="University of Alberta"
-LABEL org.opencontainers.image.title="bffafirms/breedbase"
-LABEL org.opencontainers.image.description="BFF-AFIRMS Breedbase web server"
-LABEL org.opencontainers.image.documentation="https://github.com/bff-afirms/breedbase_dockerfile/"
+LABEL org.opencontainers.image.vendor="Boyce Thompson Institute"
+LABEL org.opencontainers.image.title="breedbase/breedbase"
+LABEL org.opencontainers.image.description="Breedbase web server"
+LABEL org.opencontainers.image.documentation="https://solgenomics.github.io/sgn/"
 
 # start services when running container
 ENTRYPOINT ["/entrypoint.sh"]

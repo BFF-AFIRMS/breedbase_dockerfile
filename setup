@@ -14,7 +14,6 @@ if [[ ! -e .env ]]; then
     {
         echo USER_GROUP_ID=$(id -u):$(id -g)
         echo DOMAIN_NAME=localhost
-        echo SITE_BASE=bff-afirms
         echo PGHOST=breedbase_db
         echo PGDATABASE=breedbase
         echo PGUSER=postgres

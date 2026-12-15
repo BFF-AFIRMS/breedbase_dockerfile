@@ -141,20 +141,20 @@ apply_system_patches() {
     echo "Applying System Patches"
     echo "-------------------------------------------------------------------------"
 
-    echo "Using cxgn_fixture.sql for postgres >=17."
-    cp -f /etc/breedbase/patches/cxgn_fixture.sql t/data/fixture/cxgn_fixture.sql
+    # echo "Using cxgn_fixture.sql for postgres >=17."
+    # cp -f /etc/breedbase/patches/cxgn_fixture.sql t/data/fixture/cxgn_fixture.sql
 
-    echo "Using db patch 00203 for postgres >=17."
-    cp -f /etc/breedbase/patches/UpdatePhenotypeJsonbTableMaterializedViewIntercrop.pm db/00203/UpdatePhenotypeJsonbTableMaterializedViewIntercrop.pm
+    # echo "Using db patch 00203 for postgres >=17."
+    # cp -f /etc/breedbase/patches/UpdatePhenotypeJsonbTableMaterializedViewIntercrop.pm db/00203/UpdatePhenotypeJsonbTableMaterializedViewIntercrop.pm
 
-    echo "Using ExternalReferences.pm for postgres >=17."
-    cp -f /etc/breedbase/patches/ExternalReferences.pm lib/CXGN/BrAPI/v2/ExternalReferences.pm
+    # echo "Using ExternalReferences.pm for postgres >=17."
+    # cp -f /etc/breedbase/patches/ExternalReferences.pm lib/CXGN/BrAPI/v2/ExternalReferences.pm
 
-    echo "Using Contact.pm for non-root user sendmail."
-    cp -f /etc/breedbase/patches/Contact.pm lib/CXGN/Contact.pm
+    # echo "Using Contact.pm for non-root user sendmail."
+    # cp -f /etc/breedbase/patches/Contact.pm lib/CXGN/Contact.pm
 
-    echo "Using Files.pm for non-root user file permissions"
-    cp -f /etc/breedbase/patches/Files.pm lib/SGN/Controller/solGS/Files.pm
+    # echo "Using Files.pm for non-root user file permissions"
+    # cp -f /etc/breedbase/patches/Files.pm lib/SGN/Controller/solGS/Files.pm
 
 }
 

@@ -1,16 +1,16 @@
 # Breedbase
 
-[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/bff-afirms/breedbase_dockerfile/blob/master/LICENSE)
-[![GitHub issues](https://img.shields.io/github/issues/bff-afirms/breedbase_dockerfile.svg)](https://github.com/phac-nml/rebar/issues)
-[![Test CI](https://github.com/BFF-AFIRMS/breedbase_dockerfile/actions/workflows/test.yml/badge.svg)](https://github.com/BFF-AFIRMS/breedbase_dockerfile/actions/workflows/test.yml)
-[![Deployment CI](https://github.com/BFF-AFIRMS/breedbase_dockerfile/actions/workflows/deployment.yml/badge.svg)](https://github.com/BFF-AFIRMS/breedbase_dockerfile/actions/workflows/deployment.yml)
-[![Dockerhub CI](https://github.com/BFF-AFIRMS/breedbase_dockerfile/actions/workflows/dockerhub.yml/badge.svg)](https://github.com/BFF-AFIRMS/breedbase_dockerfile/actions/workflows/dockerhub.yml)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](https://github.com/solgenomics/breedbase_dockerfile/blob/master/LICENSE)
+[![GitHub issues](https://img.shields.io/github/issues/solgenomics/breedbase_dockerfile.svg)](https://github.com/solgenomics/breedbase/issues)
+[![Test CI](https://github.com/solgenomics/breedbase_dockerfile/actions/workflows/test.yml/badge.svg)](https://github.com/solgenomics/breedbase_dockerfile/actions/workflows/test.yml)
+[![Deployment CI](https://github.com/solgenomics/breedbase_dockerfile/actions/workflows/deployment.yml/badge.svg)](https://github.com/solgenomics/breedbase_dockerfile/actions/workflows/deployment.yml)
+[![Dockerhub CI](https://github.com/solgenomics/breedbase_dockerfile/actions/workflows/dockerhub.yml/badge.svg)](https://github.com/solgenomics/breedbase_dockerfile/actions/workflows/dockerhub.yml)
 
 <p align="center">
   <img src="Breedbase.png" alt="breedbase logo">
 </p>
 
-This repo contains the Dockerfile for the BFF-AFIRMS Breedbase webserver, and the docker compose files for joint deployment of the webserver and postgres database.
+This repo contains the Dockerfile for the Breedbase webserver, and the docker compose files for joint deployment of the webserver and postgres database.
 
 To learn more about Breedbase:
 
@@ -47,7 +47,7 @@ Access [breedbase.org](https://breedbase.org/) to explore a default instance of 
 1. **Clone repository**
 
     ```bash
-    git clone https://github.com/bff-afirms/breedbase_dockerfile
+    git clone https://github.com/breedbase/breedbase_dockerfile
     cd breedbase_dockerfile
     ```
 
@@ -100,7 +100,7 @@ There are four different options for deployment:
 
     ```text
     NAME            IMAGE                        COMMAND            SERVICE     CREATED         STATUS                   PORTS
-    breedbase       bffafirms/breedbase:latest   "/entrypoint.sh"   breedbase   2 minutes ago   Up 2 minutes (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
+    breedbase       breedbase/breedbase:latest   "/entrypoint.sh"   breedbase   2 minutes ago   Up 2 minutes (healthy)   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp
     ```
 
 1. **Access the breedbase application at: <http://localhost:8080>**
@@ -279,7 +279,7 @@ Tests can be run in `interactive` mode, where the same database and web server a
     docker compose -f compose.testing.yml ps breedbase
 
     NAME                                    IMAGE                        COMMAND                  SERVICE          CREATED              STATUS                        PORTS
-    breedbase_dockerfile-breedbase-1   bff-afirms/breedbase:latest   "/entrypoint.sh --in…"   breedbase   About a minute ago   Up About a minute (healthy)   0.0.0.0:3010->3010/tcp, [::]:3010->3010/tcp, 8080/tcp
+    breedbase_dockerfile-breedbase-1   breedbase/breedbase:latest   "/entrypoint.sh --in…"   breedbase   About a minute ago   Up About a minute (healthy)   0.0.0.0:3010->3010/tcp, [::]:3010->3010/tcp, 8080/tcp
     ```
 
 4. **Browse the testing environment at: <http://localhost:3010>**
@@ -330,64 +330,6 @@ To troubleshoot selenium tests:
 - Open the Selenium Hub: <http://localhost:4444/wd/hub/static/resource/hub.html>
 - Click `Create Session` -> `Firefox`
 - Open the Visualizer to see the Firefox window: <http://localhost:8081/vnc.html>
-
-## Updating
-
-To update to the latest changes from the [upstream repo](https://github.com/solgenomics/breedbase_dockerfile).
-
-1. Update the `master` branch to have the latest changes from the [upstream repo](https://github.com/solgenomics/breedbase_dockerfile).
-
-    ```bash
-    git checkout master
-    git remote add upstream https://github.com/solgenomics/breedbase_dockerfile
-    git pull upstream master
-    git pull upstream --tags
-    ```
-
-2. Checkout the commit or tag you want to update to.
-
-    ```bash
-    # sgn-447.0 = breedbase_dockerfile v1.98
-    git checkout v1.98
-    ```
-
-3. Create a new branch off of `bff-afirms`.
-
-    ```bash
-    git checkout bff-afirms
-    git submodule update --recursive --progress --init
-    git checkout -b bff-afirms-sgn-447.0
-    ```
-
-4. Merge the upstream changes into the new branch.
-
-    > Do not rebase!
-
-    ```bash
-    git checkout bff-afirms-sgn-447.0
-    git submodule update --recursive --progress --init
-    git merge master
-    ```
-
-5. Push to GitHub.
-
-    ```bash
-    git push --set-upstream origin bff-afirms-sgn-447.0
-    ```
-
-6. Open a pull request.
-
-    ```yaml
-    Base Repository: BFF-AFIRMS/breedbase_dockerfile
-    Base: bff-afirms
-    Compare: bff-afirms-sgn-447.0
-    ```
-
-    There will be a larger number of commits in the history, because the BFF-AFIRMS branch split off of the upstream at version `sgn-444.0`. These will be squashed into one final commit reflecting the single update.
-
-7. Confirm that the tests all pass before `Squash and Merge`.
-
-You have now successfully updated to the latest SGN changes while keeping the BFF-AFIRMS features.
 
 ## Debugging
 

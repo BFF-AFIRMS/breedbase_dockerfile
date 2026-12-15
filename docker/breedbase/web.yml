@@ -2,7 +2,7 @@ services:
 
   breedbase:
     hostname: breedbase
-    image: bffafirms/breedbase:latest
+    image: breedbase/breedbase:latest
     restart: unless-stopped
     # Restrict security privileges
     security_opt:

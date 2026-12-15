@@ -53,7 +53,7 @@ jobs:
           ln -s compose.yml compose.quickstart.yml
 
       - name: Pull container image
-        run: docker pull bffafirms/breedbase:latest
+        run: docker pull breedbase/breedbase:latest
 
       # ---------------------------------------------------------------------------
       # No Overlay
