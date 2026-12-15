@@ -1,0 +1,96 @@
+name: testing
+
+include:
+  - docker/breedbase/db.yml           # Breedbase Database
+  - docker/keycloak/web.yml           # Keycloak Web Application + Database
+  - docker/novnc/novnc.yml              # Selenium visualizer
+
+volumes:
+  npmdata:
+
+services:
+
+  breedbase:
+    hostname: test_breedbase
+    extends:
+      file: docker/breedbase/web.yml
+      service: breedbase
+    restart: no
+    depends_on:
+      breedbase_db:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      selenium:
+        condition: service_healthy
+    environment:
+      MODE:            TESTING
+      SGN_TEST_SERVER: http://test_breedbase:3010
+    command: ["--interactive"]
+    ports:
+      - 3010:3010
+    healthcheck:
+      test: curl -I localhost:3010
+    volumes:
+      - npmdata:/home/production/npm
+
+      # sgn app folder
+      - type: bind
+        source: ./cxgn/sgn
+        target: /home/production/cxgn/sgn
+        bind:
+          create_host_path: false
+
+      # Top level git folder
+      - type: bind
+        source: ./.git
+        target: /home/production/.git
+        bind:
+          create_host_path: false
+
+      # mount scripts when developing the docker image itself
+      - type: bind
+        source: ./docker/breedbase/web_entrypoint.sh
+        target: /entrypoint.sh
+        bind:
+          create_host_path: false
+
+      - type: bind
+        source: ./docker/breedbase/web_setup
+        target: /usr/local/bin/web_setup
+        bind:
+          create_host_path: false
+
+      # Testing config
+      - type: bind
+        source: ./docker/breedbase/sgn_test.conf
+        target: /home/production/cxgn/sgn/sgn_test.conf
+        bind:
+          create_host_path: false
+
+      # Screenshots from selenium host
+      - type: bind
+        source: $PWD/data/selenium/screenshots
+        target: /screenshots
+        bind:
+          create_host_path: true
+
+      # Files downloaded from selenium host
+      - type: bind
+        source: $PWD/data/selenium/downloads
+        target: /selenium/downloads
+        bind:
+          create_host_path: false
+
+  selenium:
+    hostname: selenium
+    extends:
+      file: docker/selenium/selenium.yml
+      service: selenium
+    volumes:
+      # Downloads
+      - type: bind
+        source: $PWD/data/selenium/downloads
+        target: /home/seluser/Downloads
+        bind:
+          create_host_path: false

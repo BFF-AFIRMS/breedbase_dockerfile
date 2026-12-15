@@ -1,199 +1,172 @@
-FROM debian:trixie
+#syntax=docker/dockerfile:1
 
-ENV CPANMIRROR=http://cpan.cpantesters.org
-# based on the vagrant provision.sh script by Nick Morales <nm529@cornell.edu>
+FROM debian:trixie AS final
 
-# open port 8080
-#
-EXPOSE 8080
+# -----------------------------------------------------------------------------
+# Install system packages and tools
 
+# Perform initial upgrade of system packages
+RUN echo 'debconf debconf/frontend select Noninteractive' | debconf-set-selections \
+  && apt update -y \
+  && apt upgrade -y
 
+# Configure repository for libgdal-dev, postgresql-client-18
+RUN apt install -y postgresql-common \
+    && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
 
-# create directory layout
-#
-RUN mkdir -p /home/production/public/sgn_static_content
-RUN mkdir -p /home/production/cxgn
-RUN mkdir -p /home/production/cxgn/local-lib
+# Install system development libraries
+RUN apt install -y \
+    libavcodec-dev libavformat-dev libbarcode-zbar-perl libcairo2-dev \
+    libcatalyst-controller-html-formfu-perl libcupsimage2 libexpat1-dev \
+    libgd-dev libgdal-dev libgdbm6 libgdm-dev libglib2.0-bin libglib2.0-dev \
+    libhdf5-serial-dev libgtk2.0-dev libgtk-3-0 libgtk-3-dev \
+    libimage-exiftool-perl libimage-magick-perl libintl-perl libjpeg-dev \
+    libmoosex-runnable-perl libmunge-dev libmunge2 libnlopt0 libopenblas-dev \
+    libpng-dev libpq-dev libproj-dev libslurm-perl libssl-dev \
+    libswscale-dev libtbb-dev libtbbmalloc2 libterm-readline-zoid-perl \
+    libtext-multimarkdown-perl libtiff-dev libudunits2-dev libuv1-dev \
+    libxvidcore-dev libzbar-dev
+
+# Install system tools
+RUN apt update -y \
+  && apt install -y \
+    ack apt-transport-https apt-utils binutils bowtie bowtie2 build-essential \
+    clustalw cmake cron curl dkms emacs exiftool gcc gedit gfortran git \
+    gnupg2 graphviz htop imagemagick less linux-headers-generic locales \
+    locales-all lsof lynx mailutils make mrbayes munge muscle ncbi-blast+ \
+    nfs-common nginx perl-doc pkg-config plink postfix postgresql-client-18 \
+    primer3 r-base r-base-dev rsync rsyslog screen slurmctld slurmd \
+    slurm-wlm-basic-plugins starman sudo task-spooler vim xutils-dev wget xvfb \
+    zbar-tools
+
+# Set the locale
+RUN locale-gen en_US.UTF-8
+ENV LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8 LANGUAGE=en_US.UTF-8
+
+# Install python packages
+RUN apt install -y python3-pip \
+  && pip3 install --no-cache-dir --break-system-packages \
+      grpcio keras-tuner imutils matplotlib numpy opencv-python packaging \
+      pandas pillow PyExifTool pysolar pytz pyzbar setuptools scikit-image \
+  && rm -rf /root/.cache/pip
+
+# Install and configure nodejs, npm install needs a non-root user
+ENV NODE_VERSION="24.24.0"
+RUN wget https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz \
+  && tar -xvf node-v${NODE_VERSION}-linux-x64.tar.xz \
+  && rm -f node-v${NODE_VERSION}-linux-x64.tar.xz \
+  && mkdir -p /opt/node \
+  && mv node-v${NODE_VERSION}-linux-x64 /opt/node/${NODE_VERSION} \
+  && ln -f -s /opt/node/${NODE_VERSION}/bin/node /usr/bin/node \
+  && ln -f -s /opt/node/${NODE_VERSION}/bin/npm /usr/bin/npm \
+  && ln -f -s /opt/node/${NODE_VERSION}/bin/npx /usr/bin/npx \
+  && ln -f -s /opt/node/${NODE_VERSION}/bin/corepack /usr/bin/corepack \
+  && mkdir -p /home/production/.npm /home/production/.config \
+  && touch /home/production/.npmrc \
+  && adduser --disabled-password --gecos "" -u 1250 production \
+  && mkdir -p /home/production/public/sgn_static_content \
+  && chown -R production:production /home/production \
+  && npm config set cache /home/production/npm --global
+
+# Configure slurm directories and permissions
+ENV SLURM_CONF=/etc/slurm/slurm.conf
+COPY docker/breedbase/slurm.conf ${SLURM_CONF}
+COPY docker/breedbase/cgroup.conf /etc/slurm/cgroup.conf
+RUN  chmod 777 /var/spool/ \
+  && mkdir -p /var/spool/slurmstate && chown -R slurm:slurm /var/spool/slurmstate/ \
+  && mkdir -p /var/spool/slurmd     && chown -R slurm:slurm /var/spool/slurmd/ \
+  && mkdir -p /var/lib/slurm-llnl   && chown -R slurm:slurm /var/lib/slurm-llnl \
+  && mkdir -p /var/log/slurm        && chown -R slurm:slurm /var/log/slurm \
+  && mkdir -p /etc/slurm            && chown -R slurm:slurm /etc/slurm \
+  && ln -s /var/lib/slurm-llnl /var/lib/slurm
+
+# -----------------------------------------------------------------------------
+# Install local application code, libraries, and dependencies
+
+# Copy website repos and libraries
+COPY --chown=production:production cxgn /home/production/cxgn
+RUN git config --global --add safe.directory /home/production/cxgn/sgn
+
+# Install tools that don't have a Debian package
+COPY docker/breedbase/tools/gcta/gcta64  /usr/local/bin/
+COPY docker/breedbase/tools/quicktree /usr/local/bin/
+COPY docker/breedbase/tools/sreformat /usr/local/bin/
+
+# System patches for postgres >= 17 and running as non-root user
+COPY --chown=production:production docker/breedbase/sgn-patches /etc/breedbase/sgn-patches/
+COPY docker/breedbase/interactive.t /usr/local/bin/interactive.t
+
+# Link sgn server to starmachine
+RUN ln -s /home/production/cxgn/starmachine/bin/starmachine_init.d /etc/init.d/sgn
+
+# Compile gtsimsrch
+RUN cd /home/production/cxgn/gtsimsrch/src \
+  && make \
+  && rm -rf ../data/ ../example/ ../testing/
+
+# Compile contigalign, small program, no cleanup needed
+RUN cd /home/production/cxgn/sgn/programs/ \
+  && make
+
+# Copy over config files, entrypoint scripts, database dumps
 RUN mkdir /etc/starmachine
 RUN mkdir /var/log/sgn
+COPY docker/breedbase/starmachine.conf /etc/starmachine/
+COPY docker/breedbase/web_entrypoint.sh /entrypoint.sh
+COPY docker/breedbase/web_setup /usr/local/bin/web_setup
+COPY db_dumps /db_dumps
 
-WORKDIR /home/production/cxgn
+# -----------------------------------------------------------------------------
+# Install perl dependencies
 
-# install system dependencies
-#
-RUN echo 'debconf debconf/frontend select Noninteractive' | debconf-set-selections
-RUN apt-get update -y --allow-unauthenticated && \
-    apt-get upgrade -y && \
-    apt-get install -y ack anacron apt-transport-https apt-utils bowtie bowtie2 \
-            build-essential clustalw cron curl dkms emacs gedit git gnupg2 graphviz \
-            htop imagemagick less libcupsimage2 libgdal-dev libglib2.0-bin libglib2.0-dev \
-            libimage-exiftool-perl libimage-magick-perl libmunge-dev libmunge2 libnlopt0 \
-            libproj-dev libslurm-perl libssl-dev libterm-readline-zoid-perl libudunits2-dev \
-            linux-headers-generic locales locales-all lsof lynx mailutils make mrbayes \
-            munge muscle nano ncbi-blast+ nfs-common nginx npm perl-doc pkg-config plink \
-            postfix postgresql-client primer3 task-spooler rsyslog screen slurm-wlm slurmctld slurmd \
-            starman sudo vim wget xutils-dev xvfb libstring-crc32-perl locate adduser libintl-perl
+ENV PERL5_LOCAL_LIB=/home/production/cxgn/local-lib
+ENV PERL5LIB=/home/production/cxgn/bio-chado-schema/lib:${PERL5_LOCAL_LIB}/lib/perl5/:/home/production/cxgn/sgn/lib:/home/production/cxgn/cxgn-corelibs/lib:/home/production/cxgn/Phenome/lib:/home/production/cxgn/Cview/lib:/home/production/cxgn/ITAG/lib:/home/production/cxgn/biosource/lib:/home/production/cxgn/tomato_genome/lib:/home/production/cxgn/chado_tools/chado/lib:.
 
+RUN curl -L https://cpanmin.us | perl - --sudo App::cpanminus \
+  && cpanm --notest -L ${PERL5_LOCAL_LIB} Parse::Deb::Control \
+  && rm -rf /root/.cpanm/work
 
-# npm install needs a non-root user (new in latest version)
-#
-USER root
-RUN adduser --disabled-password --gecos "" -u 1250 production
+# Takes a long time (~10 minutes), only uncomment the following RUN command
+# when building fully from scratch (ex. operating system upgrade)
+# Otherwise, pre-compiled ones are pulled from the github repo:
+#   https://github.com/solgenomics/perl-local-lib
+# To extract libs after building:
+#   docker run --rm -it -v $(pwd)/cxgn:/data/extract --entrypoint bash breedbase/breedbase:<TAG> -c 'cp -r /home/production/cxgn/local-lib /data/extract'
 
-# Set the locale correclty to UTF-8
-RUN locale-gen en_US.UTF-8
-ENV LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8 LANGUAGE=en_US.UTF-8
+# RUN for build_file in $(ls /home/production/cxgn/*/Build.PL); do \
+#     cd $(dirname $build_file); \
+#     perl Build.PL; \
+#     cpanm --notest --installdeps -L ${PERL5_LOCAL_LIB} . ; \
+#     cd -; \
+#     done \
+#   && rm -rf /root/.cpanm/work
 
-RUN curl -L https://cpanmin.us | perl - --sudo App::cpanminus
+# RUN chown -R production:production /home/production/cxgn/local-lib
 
-# Slurm setup
-#
-RUN rm /etc/munge/munge.key
-RUN chmod 777 /var/spool/ \
-    && mkdir /var/spool/slurmstate \
-    && mkdir /var/run/slurm-llnl/ \
-    && chown slurm:slurm /var/run/slurm-llnl/ \
-    && chown slurm:slurm /var/spool/slurmstate/ \
-    && mkdir /var/spool/slurmd/ \
-    && chown slurm:slurm /var/spool/slurmd/ \
-    && /usr/sbin/mungekey \
-    && ln -s /var/lib/slurm-llnl /var/lib/slurm \
-    && mkdir -p /var/log/slurm
-RUN usermod -a -G postdrop www-data
-
-# Add CRAN signing key and apt source to install R
-#
-RUN curl -fsSL 'https://keyserver.ubuntu.com/pks/lookup?op=get&search=0x95C0FAF38DB3CCAD0C080A7BDC78B2DDEABC47B7' | \
-    gpg --dearmor --yes -o /usr/share/keyrings/cran.gpg && \
-    . /etc/os-release && \
-    printf '%s\n' \
-    "Types: deb" \
-    "URIs: https://cloud.r-project.org/bin/linux/debian" \
-    "Suites: ${VERSION_CODENAME}-cran40/" \
-    "Signed-By: /usr/share/keyrings/cran.gpg" | \
-    tee /etc/apt/sources.list.d/cran.sources > /dev/null
-RUN apt-get install -y r-base r-base-dev
-
-# Install some additional system dependencies for some R packages
-RUN apt-get install -y gdal-bin gsfonts libgit2-dev libglpk-dev pandoc texlive default-jdk
-
-# Update repos
-#
-RUN apt-get update --fix-missing -y
-
-# install postgres client
-#
-RUN apt-get install -y postgresql-client
-
-# Set the locale correclty to UTF-8
-RUN locale-gen en_US.UTF-8
-ENV LC_ALL=en_US.UTF-8 LANG=en_US.UTF-8 LANGUAGE=en_US.UTF-8
-
-RUN curl -L https://cpanmin.us | perl - --sudo App::cpanminus
-
-# XML::Simple dependency
-#
-RUN apt-get install libexpat1-dev -y
-
-# HTML::FormFu
-#
-RUN apt-get install libcatalyst-controller-html-formfu-perl -y
-
-# Cairo Perl module needs this:
-#
-RUN apt-get install libcairo2-dev -y
-
-# GD Perl module needs this:
-#
-RUN apt-get install libgd-dev -y
-
-# postgres driver DBD::Pg needs this:
-#
-RUN apt-get install libpq-dev -y
-
-# MooseX::Runnable Perl module needs this:
-#
-RUN apt-get install libmoosex-runnable-perl -y
-
-RUN apt-get install libgdbm6 libgdm-dev -y
-RUN apt-get install nodejs -y
-
-RUN cpanm Selenium::Remote::Driver@1.49
-
-#INSTALL OPENCV IMAGING LIBRARY
-RUN apt-get install -y python3-dev python3-pip python3-numpy python3-setuptools libgtk2.0-dev \
-        libgtk-3-0 libgtk-3-dev libavcodec-dev libavformat-dev libswscale-dev libhdf5-serial-dev \
-        libtbbmalloc2 libtbb-dev libjpeg-dev libpng-dev libtiff-dev libxvidcore-dev libopenblas-dev \
-        gfortran cmake libgdal-dev exiftool libzbar-dev zbar-tools libbarcode-zbar-perl libtext-multimarkdown-perl
-RUN pip3 install --break-system-packages grpcio imutils matplotlib pillow statistics PyExifTool pytz \
-        pysolar scikit-image packaging pyzbar pandas opencv-python && \
-    pip3 install --break-system-packages -U keras-tuner
-
-# copy some tools that don't have a Debian package
-#
-COPY tools/gcta/gcta64  /usr/local/bin/
-COPY tools/quicktree /usr/local/bin/
-COPY tools/sreformat /usr/local/bin/
-
-
-
-# copy code repos.
-# This also adds the Mason website skins
-#
-ADD cxgn /home/production/cxgn
-
-
-# move this here so it is not clobbered by the cxgn move
-#
-COPY slurm.conf /etc/slurm/slurm.conf
-COPY cgroup.conf /etc/slurm/cgroup.conf
-COPY starmachine.conf /etc/starmachine/
-COPY entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
-COPY sgn_local.conf /home/production/cxgn/sgn/sgn_local.conf
-
-# compile the simsearch and contigalign tools
-#
-RUN cd /home/production/cxgn/gtsimsrch/src; make; cd -;
-RUN cd /home/production/cxgn/sgn/programs/; make; cd -;
-
-
-# add npm
-RUN curl -sL https://deb.nodesource.com/setup_24.x | bash -
-RUN apt-get install nodejs -y
-RUN cd /home/production/cxgn/sgn/js; npm install
-
-#then a few steps to clean up permissions
-RUN rm -rf /home/production/.npm
-RUN chown -R production /home/production/cxgn/sgn/js/node_modules
-RUN chown production /home/production/cxgn/sgn/js/package-lock.json
-
-
-WORKDIR /home/production/cxgn/sgn
-
-# add npm
-RUN curl -sL https://deb.nodesource.com/setup_24.x | bash -
-RUN apt install nodejs -y
-RUN cd /home/production/cxgn/sgn/js; npm install
-
-#then a few steps to clean up permissions
-RUN rm -rf /home/production/.npm
-RUN chown -R production /home/production/cxgn/sgn/js/node_modules
-RUN chown production /home/production/cxgn/sgn/js/package-lock.json
-
-
-ENV PERL5LIB=/home/production/cxgn/bio-chado-schema/lib:/home/production/cxgn/local-lib/:/home/production/cxgn/local-lib/lib/perl5:/home/production/cxgn/sgn/lib:/home/production/cxgn/cxgn-corelibs/lib:/home/production/cxgn/Phenome/lib:/home/production/cxgn/Cview/lib:/home/production/cxgn/ITAG/lib:/home/production/cxgn/biosource/lib:/home/production/cxgn/tomato_genome/lib:/home/production/cxgn/chado_tools/chado/lib:.
+# -----------------------------------------------------------------------------
+# Install R dependencies
 
 ENV HOME=/home/production
-ENV PGPASSFILE=/home/production/.pgpass
-RUN echo "R_LIBS_USER=/home/production/cxgn/R4.5_libs" >> /etc/R/Renviron
-ENV R_LIBS_USER=/home/production/cxgn/R4.5_libs
+ENV R_LIBS_USER=/home/production/cxgn/R_libs
+RUN echo "R_LIBS_USER=$R_LIBS_USER" >> /etc/R/Renviron
 
-COPY R_deps.R /home/production/R_deps.R
+# Takes a long time (many hours), only uncomment the following RUN command
+# when building fully from scratch (ex. operating system upgrade)
+# Otherwise, pre-compiled ones are pulled from the github repo:
+#   https://github.com/solgenomics/R_libs
+# To extract libs after building:
+#   docker run --rm -it -v $(pwd)/cxgn:/data/extract --entrypoint bash breedbase/breedbase:<TAG> -c 'cp -r /home/production/cxgn/R_libs /data/extract'
 
-RUN Rscript --vanilla /home/production/R_deps.R
+# # At the end, shrink R_libs from 2.2 GB -> 0.84 GB
+# # by stripping unneeded symbols: https://dirk.eddelbuettel.com/blog/2017/08/20/#010_stripping_shared_libraries
+# # # Could be --strip-debug instead of strip-unneeded, to be more conservative
+# RUN perl /home/production/cxgn/sgn/Build installdeps \
+#   && find /home/production/cxgn/R_libs -type f -regex  '.*\(\.so\|\.so\..*\)$' | xargs strip --strip-unneeded
 
-RUN ln -s /home/production/cxgn/starmachine/bin/starmachine_init.d /etc/init.d/sgn
+# RUN chown -R production:production /home/production/cxgn/R_libs
+
+# -----------------------------------------------------------------------------
+# Final environment definitions
 
 ARG CREATED
 ARG REVISION
@@ -201,6 +174,7 @@ ARG BUILD_VERSION
 
 ENV VERSION=${BUILD_VERSION}
 ENV BUILD_DATE=${CREATED}
+ENV PGPASSFILE=/home/production/.pgpass
 
 LABEL maintainer="lam87@cornell.edu"
 LABEL org.opencontainers.image.created=$CREATED
@@ -213,6 +187,10 @@ LABEL org.opencontainers.image.title="breedbase/breedbase"
 LABEL org.opencontainers.image.description="Breedbase web server"
 LABEL org.opencontainers.image.documentation="https://solgenomics.github.io/sgn/"
 
-# start services when running container...
-#
+# start services when running container
 ENTRYPOINT ["/entrypoint.sh"]
+
+WORKDIR /home/production/cxgn/sgn
+
+# With docker compose, we will run as the host user instead
+USER production

@@ -34,6 +34,9 @@
 [submodule "cxgn/local-lib"]
 	path = cxgn/local-lib
 	url = https://github.com/solgenomics/perl-local-lib
+[submodule "cxgn/R_libs"]
+	path = cxgn/R_libs
+	url = https://github.com/solgenomics/R_libs
 [submodule "cxgn/cassava"]
 	path = cxgn/cassava
 	url = https://github.com/solgenomics/cassava.git
@@ -106,11 +109,11 @@
 [submodule "cxgn/gtsimsrch"]
 	path = cxgn/gtsimsrch
 	url = https://github.com/solgenomics/gtsimsrch.git
-[submodule "sgn-biotools"]
-	path = sgn-biotools
+[submodule "cxgn/sgn-biotools"]
+	path = cxgn/sgn-biotools
 	url = https://github.com/solgenomics/sgn-biotools.git
 
 
-[submodule "cxgn/Bio-Chado-Schema"]
+[submodule "cxgn/bio-chado-schema"]
 	path = cxgn/bio-chado-schema
-	url = git@github.com:solgenomics/bio-chado-schema
+	url = https://github.com/solgenomics/bio-chado-schema

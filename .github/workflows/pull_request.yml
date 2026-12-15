@@ -1,3 +1,5 @@
+name: Pull Request
+
 on:
   pull_request:
     paths-ignore:
@@ -6,26 +8,9 @@ on:
       - '.gitignore'
 
 jobs:
+
+  # lint:
+  #   uses: ./.github/workflows/lint.yml
+
   test:
-    runs-on: ubuntu-latest
-
-    container:
-      image: ubuntu:latest
-#      options: --cap-add=SYS_ADMIN --cap-add=NET_ADMIN --privileged
-
-    env:
-      DOCKER_BUILDKIT: 1
-      PGPASSWRD: postgres
-      PGUSER: postgres
-
-    steps:
-      - name: Checkout breedbase_dockerfile repo
-        uses: actions/checkout@v5
-        with:
-          submodules: true
-
-      - name: Build container image
-        run: docker compose -f docker-compose.test.yml build --no-cache test_breedbase
-
-      - name: Run tests
-        run: docker compose -f docker-compose.test.yml run --use-aliases --entrypoint='/bin/sh' test_breedbase -c '/entrypoint.sh t/unit t/unit_fixture t/unit_mech 2>/dev/null'
+    uses: ./.github/workflows/test.yml

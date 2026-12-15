@@ -1,16 +1,22 @@
+# https://docs.github.com/en/actions/publishing-packages/publishing-docker-images#publishing-images-to-github-packages
+name: Tag
+
 on:
   push:
     tags:
-      - '**'
+      - '*'
 
 env:
   REGISTRY: docker.io
   IMAGE_NAME: breedbase/breedbase
-  PGPASSWRD: postgres
-  PGUSER: postgres
 
 jobs:
+
+  test:
+    uses: ./.github/workflows/test.yml
+
   build-and-push-image:
+    needs: [test]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -19,24 +25,27 @@ jobs:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
         with:
-          preinstalled-runtimes: true
+          # this might remove tools that are actually needed,
+          # when set to "true" but frees about 6 GB
+          tool-cache: true
+
+          # all of these default to true, but feel free to set to
+          # "false" if necessary for your workflow
           android: true
           dotnet: true
-          haskell: true
-          large-packages: true
-          swap-storage: true
+          haskell: false
+          large-packages: false
+          swap-storage: false
 
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v6
         with:
           submodules: true
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
 
       - name: Log in to Docker Hub
         uses: docker/login-action@v3
         with:
+          registry: ${{ env.REGISTRY }}
           username: ${{ secrets.DOCKER_HUB_USERNAME }}
           password: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
 
@@ -46,17 +55,10 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
 
-      - name: Disk space before build
-        run: df -h /
-
       - name: Build and push container image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v5
         with:
           context: .
-          push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-
-      - name: Disk space after build
-        if: always()
-        run: df -h /
+          push: true
