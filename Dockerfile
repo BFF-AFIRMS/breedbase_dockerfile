@@ -50,7 +50,7 @@ RUN apt install -y python3-pip \
   && rm -rf /root/.cache/pip
 
 # Install and configure nodejs, npm install needs a non-root user
-ENV NODE_VERSION="26.8.2"
+ENV NODE_VERSION="24.24.0"
 RUN wget https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.xz \
   && tar -xvf node-v${NODE_VERSION}-linux-x64.tar.xz \
   && rm -f node-v${NODE_VERSION}-linux-x64.tar.xz \
