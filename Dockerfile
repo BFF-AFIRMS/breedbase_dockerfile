@@ -20,7 +20,7 @@ RUN apt install -y \
     libcatalyst-controller-html-formfu-perl libcupsimage2 libexpat1-dev \
     libgd-dev libgdal-dev libgdbm6 libgdm-dev libglib2.0-bin libglib2.0-dev \
     libhdf5-serial-dev libgtk2.0-dev libgtk-3-0 libgtk-3-dev \
-    libimage-exiftool-perl libimage-magick-perl libjpeg-dev \
+    libimage-exiftool-perl libimage-magick-perl libintl-perl libjpeg-dev \
     libmoosex-runnable-perl libmunge-dev libmunge2 libnlopt0 libopenblas-dev \
     libpng-dev libpq-dev libproj-dev libslurm-perl libssl-dev \
     libswscale-dev libtbb-dev libtbbmalloc2 libterm-readline-zoid-perl \
@@ -36,7 +36,8 @@ RUN apt update -y \
     locales-all lsof lynx mailutils make mrbayes munge muscle ncbi-blast+ \
     nfs-common nginx perl-doc pkg-config plink postfix postgresql-client-18 \
     primer3 r-base r-base-dev rsync rsyslog screen slurmctld slurmd \
-    slurm-wlm-basic-plugins starman sudo vim xutils-dev wget xvfb zbar-tools
+    slurm-wlm-basic-plugins starman sudo task-spooler vim xutils-dev wget xvfb \
+    zbar-tools
 
 # Set the locale
 RUN locale-gen en_US.UTF-8
