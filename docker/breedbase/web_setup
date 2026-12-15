@@ -144,8 +144,8 @@ apply_system_patches() {
     echo "Using cxgn_fixture.sql for postgres >=17."
     cp -f /etc/breedbase/sgn-patches/t/data/fixture/cxgn_fixture.sql t/data/fixture/cxgn_fixture.sql
 
-    echo "Using Contact.pm to disable non-root user sendmail."
-    cp -f /etc/breedbase/sgn-patches/lib/CXGN/Contact.pm lib/CXGN/Contact.pm
+    echo "Using db patch 00203 for postgres >=17."
+    cp -f /etc/breedbase/sgn-patches/db/00203/UpdatePhenotypeJsonbTableMaterializedViewIntercrop.pm db/00203/UpdatePhenotypeJsonbTableMaterializedViewIntercrop.pm
 
 }
 
