@@ -1,4 +1,4 @@
-FROM keycloak/keycloak:26.7.2-2
+FROM keycloak/keycloak:26.8.4-2
 
 RUN mkdir -p /opt/keycloak/data/import
 
